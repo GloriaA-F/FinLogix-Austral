@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinLogix Austral</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+        header {
+            background: #102a43;
+            color: white;
+            padding: 22px 8%;
+        }
+        main {
+            max-width: 650px;
+            margin: 50px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 18px #00000012;
+        }
+        input, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 6px;
+        }
+        input {
+            border: 1px solid #cbd5e1;
+        }
+        button {
+            border: 0;
+            background: #087e8b;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        #resultado {
+            margin-top: 20px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>FinLogix Austral</h1>
+        <p>Plataforma de gestión de liquidaciones</p>
+    </header>
+
+    <main>
+        <h2>Acceso al sistema</h2>
+
+        <form id="loginForm">
+            <input id="username" placeholder="Usuario" required>
+            <input id="password" type="password"
+                   placeholder="Contraseña" required>
+            <button type="submit">Iniciar sesión</button>
+        </form>
+
+        <button id="consulta" hidden>
+            Consultar liquidaciones
+        </button>
+
+        <pre id="resultado">Esperando autenticación...</pre>
+    </main>
+
+    <script>
+        let token = "";
+
+        const resultado = document.getElementById("resultado");
+        const consulta = document.getElementById("consulta");
+
+        document.getElementById("loginForm").addEventListener(
+            "submit", async (event) => {
+                event.preventDefault();
+
+                try {
+                    const response = await fetch("/api/v1/auth/login", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({
+                            username: document.getElementById("username").value,
+                            password: document.getElementById("password").value
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        throw new Error(data.detail || "Error de acceso");
+                    }
+
+                    token = data.access_token;
+                    resultado.textContent = "Sesión iniciada correctamente.";
+                    consulta.hidden = false;
+                } catch (error) {
+                    resultado.textContent = error.message;
+                }
+            }
+        );
+
+        consulta.addEventListener("click", async () => {
+            try {
+                const response = await fetch(
+                    "/api/v1/liquidaciones",
+                    {
+                        headers: {
+                            "Authorization": `Bearer ${token}`
+                        }
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || "Error de consulta");
+                }
+
+                resultado.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                resultado.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>
